@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0a0a1a">
+  <meta name="description" content="Memory Master - A premium memory intelligence game with 15 unique levels">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Memory Master">
+
+  <title>Memory Master</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192x192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192x192.png">
+  <link rel="stylesheet" href="style.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<base target="_blank">
+</head>
+<body>
+  <!-- Backgrounds -->
+  <div class="bg-animated"></div>
+  <canvas id="webgl-bg"></canvas>
+  <canvas id="particle-canvas"></canvas>
+
+  <!-- ===== MAIN MENU ===== -->
+  <div id="screen-menu" class="screen">
+    <div class="menu-container glass-card">
+      <h1 class="logo">Memory Master</h1>
+      <p class="subtitle" data-i18n="subtitle">Train Your Brain</p>
+
+      <button id="btn-play" class="btn btn-primary">
+        <span class="btn-icon">▶</span>
+        <span data-i18n="play">Play</span>
+      </button>
+
+      <button id="btn-continue" class="btn btn-secondary" style="display:none;">
+        <span class="btn-icon">▶▶</span>
+        <span data-i18n="continue">Continue</span>
+      </button>
+
+      <button id="btn-levels" class="btn">
+        <span class="btn-icon">🎯</span>
+        <span data-i18n="levelSelect">Level Select</span>
+      </button>
+
+      <button id="btn-achievements" class="btn">
+        <span class="btn-icon">🏆</span>
+        <span data-i18n="achievements">Achievements</span>
+      </button>
+
+      <button id="btn-settings" class="btn">
+        <span class="btn-icon">⚙️</span>
+        <span data-i18n="settings">Settings</span>
+      </button>
+
+      <div style="margin-top:24px; padding-top:16px; border-top:1px solid rgba(255,255,255,0.1);">
+        <div style="font-size:0.85rem; color:rgba(255,255,255,0.5);">
+          <span data-i18n="bestScore">Best Score</span>: 
+          <span id="best-score-display" style="font-weight:700; color:var(--neon-yellow);">0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== GAME SCREEN ===== -->
+  <div id="screen-game" class="screen hidden">
+    <!-- HUD -->
+    <div class="hud">
+      <div class="hud-item">
+        <span class="hud-label" data-i18n="level">Level</span>
+        <span id="hud-level">1</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label" data-i18n="score">Score</span>
+        <span id="hud-score">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label" data-i18n="lives">Lives</span>
+        <span id="hud-lives">❤️❤️❤️</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label" data-i18n="stars">Stars</span>
+        <span id="hud-stars"></span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label" data-i18n="time">Time</span>
+        <span id="hud-timer">0</span>
+      </div>
+      <button id="btn-pause" aria-label="Pause">⏸</button>
+    </div>
+
+    <!-- Game Board -->
+    <div class="game-board-container">
+      <div id="phase-label" data-i18n="memorize">Memorize!</div>
+      <div id="game-board"></div>
+    </div>
+  </div>
+
+  <!-- ===== LEVEL SELECT ===== -->
+  <div id="screen-levels" class="screen hidden">
+    <div class="glass-card" style="width:100%; max-width:640px;">
+      <h2 style="text-align:center; margin-bottom:20px; font-size:1.8rem;" data-i18n="levelSelect">Level Select</h2>
+      <div id="level-grid" class="level-grid"></div>
+      <button id="btn-levels-back" class="btn" style="margin-top:20px;">
+        <span data-i18n="menu">Menu</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== SETTINGS ===== -->
+  <div id="screen-settings" class="screen hidden">
+    <div class="glass-card settings-container">
+      <h2 style="text-align:center; margin-bottom:24px; font-size:1.8rem;" data-i18n="settings">Settings</h2>
+
+      <div class="setting-row">
+        <span class="setting-label" data-i18n="music">Music</span>
+        <label class="toggle">
+          <input type="checkbox" id="setting-music" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-row">
+        <span class="setting-label" data-i18n="sound">Sound</span>
+        <label class="toggle">
+          <input type="checkbox" id="setting-sound" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-row">
+        <span class="setting-label" data-i18n="language">Language</span>
+        <select id="setting-language" class="select-styled">
+          <option value="en" data-i18n="english">English</option>
+          <option value="ar" data-i18n="arabic">العربية</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <span class="setting-label" data-i18n="objectSize">Object Size</span>
+        <select id="setting-size" class="select-styled">
+          <option value="small" data-i18n="small">Small</option>
+          <option value="medium" data-i18n="medium">Medium</option>
+          <option value="large" data-i18n="large">Large</option>
+          <option value="auto" data-i18n="autoFit" selected>Auto Fit</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <span class="setting-label" data-i18n="brightness">Brightness</span>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <input type="range" id="setting-brightness" class="range-slider" min="50" max="150" value="100">
+          <span id="brightness-value" style="min-width:40px; text-align:right;">100%</span>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <span class="setting-label" data-i18n="colorBlind">Color Blind Mode</span>
+        <label class="toggle">
+          <input type="checkbox" id="setting-colorblind">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <div style="margin-top:24px; padding-top:20px; border-top:1px solid var(--glass-border);">
+        <button id="btn-reset" class="btn" style="background:rgba(255,0,110,0.2); border-color:var(--neon-pink);">
+          <span data-i18n="resetProgress">Reset Progress</span>
+        </button>
+      </div>
+
+      <button id="btn-settings-back" class="btn" style="margin-top:16px;">
+        <span data-i18n="menu">Menu</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== ACHIEVEMENTS ===== -->
+  <div id="screen-achievements" class="screen hidden">
+    <div class="glass-card" style="width:100%; max-width:520px;">
+      <h2 style="text-align:center; margin-bottom:24px; font-size:1.8rem;" data-i18n="achievements">Achievements</h2>
+      <div id="achievements-list" class="achievements-list"></div>
+      <button id="btn-achievements-back" class="btn" style="margin-top:20px;">
+        <span data-i18n="menu">Menu</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== PAUSE OVERLAY ===== -->
+  <div id="screen-pause" class="modal-overlay hidden">
+    <div class="modal-content">
+      <h2 class="modal-title" data-i18n="pause">Pause</h2>
+      <button id="btn-resume" class="btn btn-primary" style="margin-top:20px;">
+        <span data-i18n="resume">Resume</span>
+      </button>
+      <button id="btn-restart" class="btn">
+        <span data-i18n="restart">Restart</span>
+      </button>
+      <button id="btn-quit" class="btn">
+        <span data-i18n="quit">Quit to Menu</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== GAME OVER ===== -->
+  <div id="screen-gameover" class="modal-overlay hidden">
+    <div class="modal-content">
+      <h2 class="modal-title gameover" data-i18n="gameOver">Game Over</h2>
+      <div class="modal-stats">
+        <div id="gameover-level">Level 1</div>
+        <div style="font-size:1.3rem; margin-top:8px;">
+          <span data-i18n="score">Score</span>: <span id="gameover-score" style="font-weight:700; color:var(--neon-pink);">0</span>
+        </div>
+      </div>
+      <button id="btn-gameover-retry" class="btn btn-primary">
+        <span data-i18n="tryAgain">Try Again</span>
+      </button>
+      <button id="btn-gameover-menu" class="btn">
+        <span data-i18n="menu">Menu</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== VICTORY ===== -->
+  <div id="screen-victory" class="modal-overlay hidden">
+    <div class="modal-content">
+      <h2 class="modal-title victory" data-i18n="victory">Victory!</h2>
+      <div class="modal-stars" id="victory-stars">⭐⭐⭐</div>
+      <div class="modal-stats">
+        <div id="victory-level">Level 1</div>
+        <div style="font-size:1.3rem; margin-top:8px;">
+          <span data-i18n="score">Score</span>: <span id="victory-score" style="font-weight:700; color:var(--neon-yellow);">0</span>
+        </div>
+      </div>
+      <button id="btn-victory-next" class="btn btn-primary">
+        <span data-i18n="nextLevel">Next Level</span>
+      </button>
+      <button id="btn-victory-menu" class="btn">
+        <span data-i18n="menu">Menu</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Install Button -->
+  <button id="btn-install" data-i18n="install">Install App</button>
+
+  <!-- Scripts -->
+  <script src="storage.js"></script>
+  <script src="levels.js"></script>
+  <script src="audio.js"></script>
+  <script src="graphics.js"></script>
+  <script src="particles.js"></script>
+  <script src="ui.js"></script>
+  <script src="game.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
